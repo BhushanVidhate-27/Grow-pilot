@@ -1,5 +1,7 @@
 # Print Fast Grow · Windows pilot
 
+**[Download Windows installer (EXE)](https://github.com/BhushanVidhate-27/Grow-pilot/releases/download/v0.1.0/Print-Fast-Counter-Setup-0.1.0.exe)** · [SHA-256](https://github.com/BhushanVidhate-27/Grow-pilot/releases/download/v0.1.0/SHA256SUMS.txt)
+
 [Windows pilot releases](https://github.com/BhushanVidhate-27/Grow-pilot/releases)
 
 Print Fast Counter connects a shop’s Windows x64 computer to its print queue. The pilot installer is unsigned. Physical printer testing is still in progress. Use a test shop and synthetic PDFs only.
