@@ -1,0 +1,41 @@
+name: Verify Windows pilot
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main' && github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify the pilot archive and stage installer assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -eu
+          gh release view v0.1.0 --json isDraft --jq .isDraft | grep -qx true
+          python3 - <<'PY'
+          import subprocess, urllib.parse, urllib.request, hashlib, zipfile
+          from pathlib import Path
+          link = subprocess.check_output(['gh','release','view','v0.1.0','--json','body','--jq','.body'],text=True).strip()
+          parsed = urllib.parse.urlsplit(link)
+          if parsed.scheme != 'https' or not (parsed.hostname or '').endswith('.blob.core.windows.net'):
+              raise SystemExit('Missing build download')
+          try:
+              with urllib.request.urlopen(link,timeout=90) as response:
+                  data=response.read(128662690)
+          except Exception:
+              raise SystemExit('Build download failed') from None
+          if hashlib.sha256(data).hexdigest() != '3ddb2d23fa97315114176ac1f34ad2e938f9fb0e809828f8859496d7fba578bc':
+              raise SystemExit('Archive mismatch')
+          import io
+          name='Print-Fast-Counter-Setup-0.1.0.exe'
+          exe=zipfile.ZipFile(io.BytesIO(data)).read(name)
+          digest=hashlib.sha256(exe).hexdigest()
+          if digest != '19a5c56ff2c812f1ce0783b4c2096501cee754c5761edc406a9892ea2e9fd9df':
+              raise SystemExit('Windows installer mismatch')
+          Path(name).write_bytes(exe)
+          Path('SHA256SUMS.txt').write_text(f'{digest}  {name}\n')
+          PY
+          gh release upload v0.1.0 Print-Fast-Counter-Setup-0.1.0.exe SHA256SUMS.txt
